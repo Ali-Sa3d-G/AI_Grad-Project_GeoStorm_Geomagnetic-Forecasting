@@ -1,4 +1,4 @@
-"""Day 4-5: storm catalogue v1 (Dst <= -50, <= -100, <= -200 nT).
+"""Day 4-5: storm catalogue v1 (Dst <= -50, <= -100, <= -200 nT) from HOURLY Dst.
 
 Run:  python -m src.storms
 
@@ -10,12 +10,14 @@ below-threshold hour of one to the first below-threshold hour of the next is les
 48 full hours in between. The script reports how much the counts change (sensitivity).
 
 Peak = most negative Dst in the episode (first hour if tied).
+An episode belongs to a period if its PEAK time is inside the period.
+The catalogue stays hourly even though the models are daily: it is the reference for labelling storm days.
 """
 import numpy as np
 import pandas as pd
 
-from src.config import DOCS_DIR, PROCESSED_DIR, ROOT
-from src.data_io import load_parsed, md_table
+from src.config import DOCS_DIR, PROCESSED_DIR, REPLICATION_WINDOW
+from src.data_io import load_daily, load_parsed, md_table
 
 THRESHOLDS = (-50, -100, -200)
 MIN_SEPARATION_H = 48
@@ -28,11 +30,9 @@ def find_episodes(dst: pd.Series, threshold: int, min_sep_h: int = MIN_SEPARATIO
             "peak_dst_nT", "peak_time", "start_to_peak_h"]
     if idx.size == 0:
         return pd.DataFrame(columns=cols)
-    # consecutive runs of below-threshold hours
     breaks = np.flatnonzero(np.diff(idx) > 1)
     run_starts = np.r_[idx[0], idx[breaks + 1]]
     run_ends = np.r_[idx[breaks], idx[-1]]
-    # merge runs closer than min_sep_h (positions are hourly, so position difference = hours)
     groups, cur = [], [run_starts[0], run_ends[0], 1]
     for s, e in zip(run_starts[1:], run_ends[1:]):
         if s - cur[1] < min_sep_h:
@@ -53,10 +53,10 @@ def find_episodes(dst: pd.Series, threshold: int, min_sep_h: int = MIN_SEPARATIO
     return pd.DataFrame(out, columns=cols)
 
 
-def split_a_boundaries(index: pd.DatetimeIndex):
-    """Chronological 70/15/15 split by rows (Split A). Returns (val_start, test_start)."""
-    n = len(index)
-    return index[int(n * 0.70)], index[int(n * 0.85)]
+def count_in(cat: pd.DataFrame, t0, t1) -> dict:
+    """Episodes per threshold whose peak lies in [t0, t1)."""
+    m = (cat["peak_time"] >= t0) & (cat["peak_time"] < t1)
+    return {t: int(((cat["threshold_nT"] == t) & m).sum()) for t in THRESHOLDS}
 
 
 def main():
@@ -69,7 +69,6 @@ def main():
                                  zip(cat["threshold_nT"], cat.groupby("threshold_nT").cumcount() + 1)])
     cat.to_csv(PROCESSED_DIR / "storm_catalogue_v1.csv", index=False, date_format="%Y-%m-%d %H:%M")
 
-    # ---- counts: all, per year, test period of Split A ---------------------
     cat["year"] = cat["peak_time"].dt.year
     per_year = (cat.pivot_table(index="year", columns="threshold_nT", values="episode_id",
                                 aggfunc="count", fill_value=0)
@@ -78,28 +77,46 @@ def main():
     per_year = per_year.reset_index().rename(columns={"year": "Year (peak)"})
     per_year["Hours in year"] = [int((dst.index.year == y).sum()) for y in per_year["Year (peak)"]]
 
-    val_start, test_start = split_a_boundaries(dst.index)
-    test = cat[cat["peak_time"] >= test_start]
-    n_test_rows = int((dst.index >= test_start).sum())
-
     # ---- sensitivity to the 48 h wording ----------------------------------
-    sens = []
-    for sep in (47, 48, 49):
-        sens.append({"separation rule (h)": sep,
-                     **{f"<= {t} nT": len(find_episodes(dst, t, sep)) for t in THRESHOLDS}})
-    sens = pd.DataFrame(sens)
-
+    sens = pd.DataFrame([{"separation rule (h)": sep,
+                          **{f"<= {t} nT": len(find_episodes(dst, t, sep)) for t in THRESHOLDS}}
+                         for sep in (47, 48, 49)])
     totals = {t: int((cat["threshold_nT"] == t).sum()) for t in THRESHOLDS}
-    test_counts = {t: int((test["threshold_nT"] == t).sum()) for t in THRESHOLDS}
+
+    # ---- Split A on DAILY data (last 15% of days), full period and replication window ----
+    day = load_daily()
+    end_all = day.index[-1] + pd.Timedelta(days=1)
+
+    def split_a(days: pd.DataFrame):
+        n = len(days)
+        return {"Days": n, "Train days (70%)": int(n * 0.70), "Validation days (15%)": int(n * 0.85) - int(n * 0.70),
+                "Test days (15%)": n - int(n * 0.85), "Test starts": days.index[int(n * 0.85)]}
+
+    w0, w1 = REPLICATION_WINDOW
+    wday = day.loc[w0:w1]
+    rows = []
+    for label, d, t_end in (("Full 2008-2019", day, end_all),
+                            (f"Window {w0} to {w1}", wday, wday.index[-1] + pd.Timedelta(days=1))):
+        s = split_a(d)
+        c_all = count_in(cat, d.index[0], t_end)
+        c_test = count_in(cat, s["Test starts"], t_end)
+        rows.append({"Dataset": label, "Days": s["Days"], "Train days": s["Train days (70%)"],
+                     "Val days": s["Validation days (15%)"], "Test days": s["Test days (15%)"],
+                     "Test starts": f"{s['Test starts']:%Y-%m-%d}",
+                     "Episodes <= -50 (all)": c_all[-50], "<= -100 (all)": c_all[-100],
+                     "Episodes <= -50 (test)": c_test[-50], "<= -100 (test)": c_test[-100]})
+    splits = pd.DataFrame(rows)
+
     top = (cat[cat["threshold_nT"] == -100].sort_values("peak_dst_nT").head(10)
            [["peak_time", "peak_dst_nT", "duration_h", "hours_below"]]
            .assign(peak_time=lambda d: d["peak_time"].dt.strftime("%Y-%m-%d %H:%M")))
 
-    text = f"""# Storm catalogue v1 - summary (Dst, hourly, 2008-2019)
+    text = f"""# Storm catalogue v1 - summary (Dst, hourly source, 2008-2019)
 
 Catalogue file: `data/processed/storm_catalogue_v1.csv` (one row per episode and threshold).
 Sample: {len(dst):,} hourly Dst values, units nT. Dst has no missing values.
-Episodes separated by at least {MIN_SEPARATION_H} h (rule: time from last below-threshold hour to the next one is >= {MIN_SEPARATION_H} h).
+Episodes separated by at least {MIN_SEPARATION_H} h (time from last below-threshold hour to the next one is >= {MIN_SEPARATION_H} h).
+The catalogue is built from HOURLY Dst because daily means hide storms. It is used to label storm days in the daily models.
 
 ## Episode counts (whole file)
 | Threshold | Episodes |
@@ -108,19 +125,18 @@ Episodes separated by at least {MIN_SEPARATION_H} h (rule: time from last below-
 | Dst <= -100 nT (intense) | {totals[-100]} |
 | Dst <= -200 nT (very intense) | {totals[-200]} |
 
-Master Document / Proposal values (my earlier count): 161 / 26 / 1.
-
 ## Sensitivity to the wording of the 48 h rule [Decide]
 {md_table(sens)}
 
 ## Episodes per year (by peak time)
 {md_table(per_year)}
 
-## Split A test period (last 15% of rows)
-Test set starts {test_start:%Y-%m-%d %H:%M} UTC and runs to {dst.index[-1]:%Y-%m-%d %H:%M} UTC
-(N = {n_test_rows:,} hourly values). Validation starts {val_start:%Y-%m-%d %H:%M} UTC.
-Episodes with peak in the test period: **{test_counts[-50]}** at <= -50 nT, **{test_counts[-100]}** at <= -100 nT,
-{test_counts[-200]} at <= -200 nT. (Master Document: 14 and 1.)
+## Split A (chronological 70/15/15 on DAILY rows): full period and replication window
+Episodes are counted by peak time. "all" = whole dataset, "test" = from the test start date to the end.
+{md_table(splits)}
+
+Reading: the test part of a plain 70/15/15 split holds very few storms in both datasets (see the "test" columns).
+Results must always report these counts. The main evaluation (Split B, yearly expanding window) is built in Phase 5.
 
 ## Ten strongest episodes (<= -100 nT list)
 {md_table(top)}
