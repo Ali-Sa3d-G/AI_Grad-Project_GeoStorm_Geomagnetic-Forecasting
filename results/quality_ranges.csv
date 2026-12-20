@@ -1,0 +1,10 @@
+Variable,Unit,Min,Median,Max
+b_scalar,nT,0.4,4.6,40.1
+bz_gsm,nT,-26.2,0.0,33.7
+temperature,K,3299.0,59401.0,3381460.0
+density,cm^-3,0.1,4.8,137.2
+speed,km/s,233.0,393.0,878.0
+pressure,nPa,0.04,1.47,40.93
+ey,mV/m,-17.32,0.0,17.7
+dst,nT,-234.0,-8.0,77.0
+f107,sfu,63.4,83.3,255.0

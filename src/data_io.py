@@ -1,0 +1,22 @@
+"""Loading helpers shared by all later scripts."""
+import pandas as pd
+from src.config import PARSED_CSV
+
+
+def load_parsed() -> pd.DataFrame:
+    """Hourly OMNI table (UTC index) produced by src.parse_omni. Fill codes are NaN."""
+    if not PARSED_CSV.exists():
+        raise SystemExit(f"{PARSED_CSV} not found. Run: python -m src.parse_omni")
+    return pd.read_csv(PARSED_CSV, index_col="time_utc", parse_dates=True)
+
+
+def md_table(df: pd.DataFrame, floatfmt: str = "{:.3f}") -> str:
+    """Tiny markdown-table writer (no extra dependency)."""
+    def fmt(x):
+        if isinstance(x, float):
+            return "" if pd.isna(x) else floatfmt.format(x)
+        return str(x)
+    head = "| " + " | ".join(map(str, df.columns)) + " |"
+    sep = "|" + "|".join("---" for _ in df.columns) + "|"
+    body = ["| " + " | ".join(fmt(v) for v in row) + " |" for row in df.itertuples(index=False)]
+    return "\n".join([head, sep] + body)
