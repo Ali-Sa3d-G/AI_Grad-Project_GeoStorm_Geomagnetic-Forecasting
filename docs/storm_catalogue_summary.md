@@ -1,8 +1,9 @@
-# Storm catalogue v1 - summary (Dst, hourly, 2008-2019)
+# Storm catalogue v1 - summary (Dst, hourly source, 2008-2019)
 
 Catalogue file: `data/processed/storm_catalogue_v1.csv` (one row per episode and threshold).
 Sample: 105,120 hourly Dst values, units nT. Dst has no missing values.
-Episodes separated by at least 48 h (rule: time from last below-threshold hour to the next one is >= 48 h).
+Episodes separated by at least 48 h (time from last below-threshold hour to the next one is >= 48 h).
+The catalogue is built from HOURLY Dst because daily means hide storms. It is used to label storm days in the daily models.
 
 ## Episode counts (whole file)
 | Threshold | Episodes |
@@ -10,8 +11,6 @@ Episodes separated by at least 48 h (rule: time from last below-threshold hour t
 | Dst <= -50 nT (moderate) | 161 |
 | Dst <= -100 nT (intense) | 26 |
 | Dst <= -200 nT (very intense) | 1 |
-
-Master Document / Proposal values (my earlier count): 161 / 26 / 1.
 
 ## Sensitivity to the wording of the 48 h rule [Decide]
 | separation rule (h) | <= -50 nT | <= -100 nT | <= -200 nT |
@@ -36,11 +35,15 @@ Master Document / Proposal values (my earlier count): 161 / 26 / 1.
 | 2018 | 0 | 1 | 7 | 8760 |
 | 2019 | 0 | 0 | 7 | 8760 |
 
-## Split A test period (last 15% of rows)
-Test set starts 2018-03-15 00:00 UTC and runs to 2019-12-31 23:00 UTC
-(N = 15,768 hourly values). Validation starts 2016-05-27 00:00 UTC.
-Episodes with peak in the test period: **14** at <= -50 nT, **1** at <= -100 nT,
-0 at <= -200 nT. (Master Document: 14 and 1.)
+## Split A (chronological 70/15/15 on DAILY rows): full period and replication window
+Episodes are counted by peak time. "all" = whole dataset, "test" = from the test start date to the end.
+| Dataset | Days | Train days | Val days | Test days | Test starts | Episodes <= -50 (all) | <= -100 (all) | Episodes <= -50 (test) | <= -100 (test) |
+|---|---|---|---|---|---|---|---|---|---|
+| Full 2008-2019 | 4380 | 3066 | 657 | 657 | 2018-03-15 | 161 | 26 | 14 | 1 |
+| Window 2009-01-01 to 2014-08-21 | 2059 | 1441 | 309 | 309 | 2013-10-17 | 68 | 13 | 7 | 1 |
+
+Reading: the test part of a plain 70/15/15 split holds very few storms in both datasets (see the "test" columns).
+Results must always report these counts. The main evaluation (Split B, yearly expanding window) is built in Phase 5.
 
 ## Ten strongest episodes (<= -100 nT list)
 | peak_time | peak_dst_nT | duration_h | hours_below |
