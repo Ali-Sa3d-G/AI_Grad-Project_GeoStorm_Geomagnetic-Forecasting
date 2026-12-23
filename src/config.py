@@ -26,6 +26,8 @@ PARSED_PARQUET = INTERIM_DIR / "omni_hourly_v0.parquet"
 PARSE_LOG = INTERIM_DIR / "omni_hourly_v0_parse_log.json"
 DAILY_CSV = INTERIM_DIR / "omni_daily_v0.csv"       # daily: built from the hourly table
 DAILY_LOG = INTERIM_DIR / "omni_daily_v0_build_log.json"
+CLEAN_CSV = PROCESSED_DIR / "daily_clean_v1.csv"        # Phase 2, step 1: cleaned daily table
+CLEAN_LOG = PROCESSED_DIR / "daily_clean_v1_log.json"
 
 SEED = 42  # used by every stochastic step in later phases
 
@@ -36,6 +38,17 @@ TARGETS = [MAIN_TARGET, SECOND_TARGET]
 
 # A day's mean is only computed if at least this many of its 24 hours are valid. [Decide] D10
 MIN_VALID_HOURS_PER_DAY = 18
+
+# Cleaning (Phase 2). Gaps in INPUT columns are filled with the last known value (causal: never uses
+# the future), for at most this many consecutive days. Targets (Dst, F10.7) are NEVER filled. [Decide] D16
+MAX_FILL_DAYS = 1
+
+# Generous physical plausibility limits for DAILY means (used only to flag, never to delete). [Added]
+PLAUSIBLE_RANGES = {
+    "b_scalar": (0.0, 100.0), "bz_gsm": (-60.0, 60.0), "temperature": (1e3, 1e7),
+    "density": (0.0, 200.0), "speed": (200.0, 1500.0), "pressure": (0.0, 100.0),
+    "ey": (-30.0, 30.0), "dst": (-500.0, 100.0), "f107": (50.0, 400.0),
+}
 
 # Paper-length window for the replication (the paper: 2020-01-01 to 2025-08-21, about 2,060 days,
 # the rising phase of Cycle 25). Our analogue: the rising phase of Cycle 24, same length. [Decide] D9

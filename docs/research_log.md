@@ -35,7 +35,10 @@ Updated 2026-12-20: new row 9 for the F10.7 target; the rest is unchanged.
 >>> Findings : 5-min XGBoost (5-fold CV, Nevergrad, TreeSHAP) on 25 train / 17 test storms; 1-hr mean RMSE 7.412 nT (storm #41 March 2015: 7.558 nT), 2-hr 10.858 nT (vs LSTM2 10.530). Past SYM-H and Bz dominate; raw Bz beats rectified Es; feature roles shift by storm phase.
 *** Idea Sparked : Test Bz, Ey, and dynamic pressure (rho*Vx^2) as separate features alongside lags in XGBoost, and run SHAP/collinearity checks before pruning features.
 -------------------------------------------------------------------------------------------
-| 9 | | F10.7 forecasting: which methods, horizons and skill vs persistence? Which inputs are used (solar-wind drivers are not expected to matter)? | **To find** (no source yet; do not invent one). Search terms: "F10.7 forecast", "solar radio flux prediction neural network", "F10.7 27-day forecast" | | Baselines for F10.7 (persistence; recurrence) | To find |
+| 9 | | F10.7 forecasting: methods, horizons, skill vs persistence; which inputs? | Stevenson, Rodriguez-Fernandez, Minisci and Camacho (2022), Acta Astronautica 193, 595-606, doi:10.1016/j.actaastro.2021.08.004 | Abstract only: N-BEATS, up to 27 days ahead, learns from F10.7 alone; compared with persistence, a statistical forecast (BGS/ESA) and a multi-flux neural network (CLS/CNES). Read full text before citing numbers | Persistence is the standard baseline; solar-wind inputs may not be needed | Found - to read |
+| 9b | | Same; ensembles and uncertainty | Daniell and Mehta (2023), Space Weather 21(9), doi:10.1029/2023SW003675 | Abstract only: MLP/LSTM ensembles from past F10.7 only; better than persistence and the operational SET model. [Verify numbers in the published version] | Seeds ensemble = uncertainty; lookback and backward averaging as features | Found - to read |
+| 9c | | Linear baseline for F10.7 | Warren, Emmert and Crump (2017), Space Weather 15(8), 1039-1051, doi:10.1002/2017SW001637 | Not read. Seen only in a reference list [Verify on the journal page] | Our ridge model is the linear baseline | To verify |
+
 
 ## Open research questions
 - What does the OMNIWeb documentation say about units (flow pressure, electric field), the hour stamp, and Dst provisional vs final? [Verify] on omniweb.gsfc.nasa.gov

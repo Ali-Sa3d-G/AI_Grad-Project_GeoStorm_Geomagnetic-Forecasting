@@ -1,6 +1,6 @@
 """Loading helpers shared by all later scripts."""
 import pandas as pd
-from src.config import DAILY_CSV, PARSED_CSV, REPLICATION_WINDOW
+from src.config import CLEAN_CSV, DAILY_CSV, PARSED_CSV, REPLICATION_WINDOW
 
 
 def load_parsed() -> pd.DataFrame:
@@ -16,6 +16,14 @@ def load_daily(window: bool = False) -> pd.DataFrame:
     if not DAILY_CSV.exists():
         raise SystemExit(f"{DAILY_CSV} not found. Run: python -m src.build_daily")
     d = pd.read_csv(DAILY_CSV, index_col="date_utc", parse_dates=True)
+    return d.loc[REPLICATION_WINDOW[0]:REPLICATION_WINDOW[1]] if window else d
+
+
+def load_clean(window: bool = False) -> pd.DataFrame:
+    """Cleaned daily table (Phase 2, step 1) produced by src.clean_daily."""
+    if not CLEAN_CSV.exists():
+        raise SystemExit(f"{CLEAN_CSV} not found. Run: python -m src.clean_daily")
+    d = pd.read_csv(CLEAN_CSV, index_col="date_utc", parse_dates=True)
     return d.loc[REPLICATION_WINDOW[0]:REPLICATION_WINDOW[1]] if window else d
 
 
