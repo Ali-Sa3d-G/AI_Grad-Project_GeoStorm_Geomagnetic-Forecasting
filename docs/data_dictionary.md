@@ -54,6 +54,30 @@ Dst has no fill code in this file and no missing values. Dst is never edited.
 Rules: no interpolation in v0. The 18-hour validity rule is [Decide] D10.
 Storm flags use HOURLY Dst, so a day with a short, strong storm is still flagged even though its daily mean looks mild.
 
+## C. Clean daily table (data/processed/daily_clean_v1.csv) - Phase 2, step 1
+Built by `src/clean_daily.py` from table B. Rules R1-R6 are in that file's header.
+
+| Column | Meaning | Unit |
+|---|---|---|
+| all columns of table B | Same meaning. The 7 solar-wind columns are forward-filled for at most 1 day(s); Dst is never edited | as table B |
+| f107 | F10.7 as TARGET: raw, never filled (missing days stay NaN) | sfu |
+| f107_in | F10.7 as INPUT for Dst models: forward-filled copy | sfu |
+| n_filled | Number of cells filled in this row (7 solar-wind + f107_in) | count |
+| complete_inputs | 1 if all 7 solar-wind columns and f107_in are present after filling, else 0 (row excluded from model tables) | 0/1 |
+| f107_target_ok | 1 if the F10.7 target exists that day, else 0 | 0/1 |
+
+## D. Supervised tables (data/processed/sup_<target>_h<H>_l2.csv) - Phase 2, step 2
+Built by `src/dataset.py`. Targets dst and f107; horizons 1, 2, 3 days. Dst models also use f107_in as an input; F10.7 models use only solar-wind inputs plus their own past values.
+
+| Column | Meaning | Unit |
+|---|---|---|
+| origin_date (index) | Forecast origin = last day whose data is known | date |
+| target_date | origin + horizon (1, 2 or 3 days): the day being forecast | date |
+| y | Target value on target_date (daily mean Dst, or daily F10.7) | nT / sfu |
+| <variable>_lag0, _lag1 | Input on the origin day and the day before (2 lags = the paper's delays 1:2) | as table B |
+| y_lag0, y_lag1 | The target's own past values on the origin day and the day before (NARX feedback) | nT / sfu |
+| label_dst_min, label_storm50, label_storm100 | SCORING ONLY, from the target day: lowest hourly Dst; 1 if any hour <= -50 / -100 nT. Never features | nT / 0-1 |
+
 ## Conventions
 - Missing values are NaN. Dst is integer nT in the hourly table.
 - F10.7 as target: only its own past values may be used as inputs (same-day F10.7 would be the answer itself).
