@@ -1,0 +1,4 @@
+- Completed M1 (PyTorch + seed=42) and M2 (test_narx.py: (4, 1), 301 params).
+- Pulled merged Phase 2 updates from main and ran python -m src.run_all (M4 passed).
+- Drafted docs/narx_design.md (M3) and reviewed D6, D7, D16 in docs/decisions_log.md (M5).
+- Next: open PR for phase2-narx-docs and align final decision tags with Ali.
