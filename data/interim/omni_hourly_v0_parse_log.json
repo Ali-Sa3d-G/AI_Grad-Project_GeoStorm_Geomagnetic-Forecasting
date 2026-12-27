@@ -1,0 +1,36 @@
+{
+  "run_utc": "2026-12-27T16:47:35+00:00",
+  "source_file": "24.txt",
+  "source_sha256": "4c2c8e853c410ce925571fa193bba553cc4ad0bf3e77529e248085092bccce1a",
+  "rows": 105120,
+  "start": "2008-01-04 00:00:00",
+  "end": "2019-12-31 23:00:00",
+  "skipped_non_data_lines": 18,
+  "fill_code_counts": {
+    "b_scalar": 7,
+    "bz_gsm": 33,
+    "temperature": 270,
+    "density": 808,
+    "speed": 15,
+    "pressure": 816,
+    "ey": 41,
+    "f107": 120
+  },
+  "missing_pct": {
+    "b_scalar": 0.007,
+    "bz_gsm": 0.031,
+    "temperature": 0.257,
+    "density": 0.769,
+    "speed": 0.014,
+    "pressure": 0.776,
+    "ey": 0.039,
+    "dst": 0.0,
+    "f107": 0.114
+  },
+  "hours_missing_any_input": 993,
+  "hours_missing_any_input_pct": 0.945,
+  "dst_min_nT": -234,
+  "dst_min_time": "2015-03-17 22:00:00",
+  "dst_max_nT": 77,
+  "parquet_saved": true
+}
