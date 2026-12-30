@@ -40,8 +40,9 @@ def fit_narx(X_train, y_train, X_val, y_val, seed: int = 0, n_hidden: int = 15, 
              weight_decay: float = 1e-4, max_epochs: int = 1000, patience: int = 50):
     """X_* are scaled float arrays (n, n_in); y_* are scaled arrays (n, 1). Returns (model, history)."""
     set_seed(seed)
-    Xtr, ytr = torch.as_tensor(X_train, dtype=torch.float32), torch.as_tensor(y_train, dtype=torch.float32).reshape(-1, 1)
-    Xva, yva = torch.as_tensor(X_val, dtype=torch.float32), torch.as_tensor(y_val, dtype=torch.float32).reshape(-1, 1)
+    t32 = lambda a: torch.tensor(np.asarray(a, dtype=np.float32))      # torch.tensor copies: no read-only warning
+    Xtr, ytr = t32(X_train), t32(y_train).reshape(-1, 1)
+    Xva, yva = t32(X_val), t32(y_val).reshape(-1, 1)
     model = NARX(Xtr.shape[1], n_hidden)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     loss_fn = nn.MSELoss()
@@ -71,7 +72,7 @@ def fit_narx(X_train, y_train, X_val, y_val, seed: int = 0, n_hidden: int = 15, 
 
 def predict(model: NARX, X) -> np.ndarray:
     with torch.no_grad():
-        return model(torch.as_tensor(X, dtype=torch.float32)).numpy().ravel()
+        return model(torch.tensor(np.asarray(X, dtype=np.float32))).numpy().ravel()
 
 
 # ------------------------------------------------------------------------------ self-tests
