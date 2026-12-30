@@ -1,2 +1,6 @@
 data/processed/feat_*.csv
 data/processed/sup_*.csv
+.venv/
+__pycache__/
+*.py[cod]
+scratch_*.py
