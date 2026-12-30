@@ -10,3 +10,9 @@
 
 
 
+
+- 2026-12-30 (phase3-narx): Reviewed src/narx.py (301 params, open-loop, validation-only early stopping, seed reproducibility) and passed all self-tests including validation-noise independence.
+- Ran validation-only NARX check (seeds 0-9): Dst RMSE 10.399 ± 0.064 nT (skill +0.417), F10.7 RMSE 5.205 ± 0.048 sfu (skill -0.014); saved docs/narx_check_val.md and results/narx_check_val.csv.
+- Added Phase 3 NARX section and pre-test leakage check plan (B3 same-day inputs, B5 random split, B6 global scaling) to docs/report_notes.md.
+- Pushed commits 5f0ed31, 5aba634, and fbc9b07 to origin/phase3-narx; noted src/__pycache__ and scratch files for cleanup in a follow-up PR check.
+- Prepared unassisted answers for the 4 closing review questions and queued clean-clone cross-review with Ali.
