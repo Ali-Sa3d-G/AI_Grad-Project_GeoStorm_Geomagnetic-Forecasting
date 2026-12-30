@@ -40,3 +40,27 @@
 
 
 
+
+## Phase 3: NARX Baseline & Validation Check
+
+### Architecture & Training Setup (`src/narx.py`)
+- **Architecture (Dst):** 18 inputs (solar-wind and target delays 1:2) -> 15 `tanh` hidden neurons -> 1 linear output = **301 parameters** (`18*15 + 15 + 15 + 1`).
+- **Open-loop mode:** Uses true past target values as feedback during one-step-ahead forecasting (teacher forcing), preventing error accumulation during training. *(Note: open-loop scores are more optimistic than closed-loop multi-step forecasting).*
+- **Test isolation:** Early stopping tracks **validation loss only** (`patience=50`) and restores the best validation epoch weights. The test split is never passed to `fit_narx`.
+- **Reproducibility:** `set_seed(seed)` fixes Python, NumPy, and PyTorch CPU seeds so initialization is repeatable and seed spread can be measured.
+- **Self-tests (`python -m src.narx`):** Passed all checks (301 parameters, reproducibility, early stopping on validation only, learning capability). In particular, **test 4** confirms that replacing validation data with random noise does not change the first epochs of training loss.
+
+### Validation-Only Results (`src/narx_check.py`, Seeds 0–9, Split A-window)
+| Target | Unit | N train / val | Persistence RMSE | Ridge L2 RMSE | NARX RMSE mean ± std | Best / Worst seed | NARX val skill | Median best epoch |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `dst` | nT | 1435 / 308 | 13.615 | 10.731 | 10.399 ± 0.064 | 10.301 / 10.516 | +0.417 | 56.0 |
+| `f107` | sfu | 1434 / 307 | 5.169 | 4.978 | 5.205 ± 0.048 | 5.151 / 5.284 | -0.014 | 351.5 |
+
+- **Interpretation:** `Dst` clearly beats persistence and slightly beats `ridge_l2` with tight seed spread (`±0.064 nT`). `F10.7` shows no advantage over persistence (`skill ≈ -0.014`) or `ridge_l2`. These are **validation-only** numbers and must not be compared directly to the paper's `R ≈ 0.99` before running the leakage checks and final test evaluation.
+
+### Leakage Check Plan (Before Touching Test)
+| Check | Paper Checklist Item | Confirms Leakage If | Denies / Controls Leakage If |
+|---|---|---|---|
+| **Same-day inputs** | **B3** | Sharp, unrealistic jump in `R` / drop in `RMSE` when concurrent same-day features are included instead of lagged inputs only. | Performance stays within physically realistic bounds when inputs are strictly lagged (`1:2`). |
+| **Random split** | **B5** | Artificially inflated score compared to a contiguous chronological split due to temporal autocorrelation. | Performance matches or drops below the chronological/block split without autocorrelation boost. |
+| **Global scaling** | **B6** | Noticeable unfair gain on val/test when scaler is fitted on the full dataset vs. train only. | Consistent results when scaler is fitted strictly on the training split only. |
