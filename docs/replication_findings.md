@@ -10,12 +10,12 @@ Protocol fixed before scoring the test part: seeds 0-9, early stopping on valida
 
 ## 2. Paper vs ours (fill the right-hand column from the report)
 | Item | Paper (Cycle 25, 2020-2025) | Ours, Dst, window (Cycle 24) |
-|---|---|---|
-| R train / validation / test | 0.99 / 0.99 / 0.99 | _..._ |
-| Test RMSE | 0.051 (units not stated) | _... nT_ |
-| Persistence R on the same test rows | not reported | _..._ |
-| Skill vs persistence | not reported | _..._ |
-| Spread across seeds | not reported | _..._ |
+|N_test = 308|
+| R train / validation / test | 0.99 / 0.99 / 0.99 |0.798 / 0.742 / 0.697 |
+| Test RMSE | 0.051 (units not stated) | 9.208 nT (std = 0.067 nT) |
+| Persistence R on the same test rows | not reported | 0.623 (RMSE = 10.83 nT) |
+| Skill vs persistence | not reported | 0.277 |
+| Spread across seeds | not reported | R_test std = 0.003; RMSE_test std = 0.067 nT |
 
 ## 3. Candidate explanations we tested
 | Test | What it simulates | R_test | Skill | Reaches R = 0.99? |
@@ -29,9 +29,18 @@ _Which mistake inflates the score most? Does any of them explain R = 0.99?_
 
 ## 4. What we found
 1. Dst: _is the honest NARX better than persistence and ridge? by how much (skill)?_
-2. F10.7: _does the NARX beat persistence? why not (look at the target range in train vs test: train max 191.6 sfu, test max 253.3 sfu)?_
-3. Delays and hidden size: _does the paper's setting (delays 2, 15 neurons) differ from the best validation setting by more than the seed spread?_
-4. Seeds: _how much do the 10 seeds differ?_
+  | Honest NARX (E1) beats persistence on A-window (N_test = 308, 19 storm days <= -50 nT; skill 0.277 vs 0.000, R_test 0.697 vs 0.623, RMSE 9.208 vs 10.83 nT) and on A-full (N_test = 651, 18 storm days; skill 0.352, R_test 0.760, RMSE 6.822 vs 8.47 nT), but does not beat ridge_l2 on A-window (skill 0.277 vs 0.299, R 0.707, RMSE 9.07 nT) and only matches it on A-full (skill 0.352, R 0.758, RMSE 6.82 nT) |
+
+3. F10.7: _does the NARX beat persistence? why not (look at the target range in train vs test: train max 191.6 sfu, test max 253.3 sfu)?_
+  | Honest NARX loses to persistence on both A-window (N_test = 308; skill -0.161, R_test 0.927 vs 0.930, RMSE 10.118 vs 9.39 sfu) and A-full (N_test = 650; skill -0.559, R_test 0.881 vs 0.917, RMSE 1.490 vs 1.19 sfu). Extrapolation above the training range (test up to 253.3 sfu vs train max 191.6 sfu [Verify in results/replication_reference.csv]) is a hypothesis, not proof; E3 random split (R 0.986 vs persistence 0.985, skill 0.028) shows why skill matters more than R |
+
+
+5. Delays and hidden size: _does the paper's setting (delays 2, 15 neurons) differ from the best validation setting by more than the seed spread?
+   | On validation (N ~ 308), the paper setting (delays 2, 15 neurons) gives 10.373 nT for Dst vs 10.282 nT for the best cell (delays 3, 25 neurons), a 0.092 nT difference comparable to the seed spread (0.062 nT), so it is not meaningfully different. For F10.7, best is 4.947 sfu (delays 3, 5 neurons) vs 5.217 sfu for the paper setting (difference 0.270 sfu, seed spread 0.093 sfu) |
+
+   
+7. Seeds: _how much do the 10 seeds differ?
+   | Seed-to-seed spread across the 10 seeds is small: R_test std is 0.003 (RMSE std 0.067 nT) on Dst A-window, 0.004 (0.050 nT) on Dst A-full, and 0.003-0.006 on F10.7 |
 
 ## 5. What we cannot explain / limits
 _The paper's R = 0.99 in train, validation and test. Different cycle, different data window, unknown scaling, unknown split. Test set sizes and storm counts: ..._
