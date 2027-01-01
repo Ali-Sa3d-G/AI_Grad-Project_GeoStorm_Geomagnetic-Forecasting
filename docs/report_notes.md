@@ -38,5 +38,9 @@
 
 \- \*\*R6 — Range verification:\*\* Verify all remaining values lie within physically plausible bounds (`0` values outside plausible ranges).
 
-
+## Phase 3 — NARX replication
+- Protocol locked before scoring test: 10 seeds (0-9), early stopping on validation only, scaler fitted on training only, open-loop NARX (15 tanh neurons, delays 1:2).
+- Honest Dst (E1) beats persistence on A-window (skill 0.277, R_test 0.697, RMSE 9.208 nT) and A-full (skill 0.352), but trails ridge_l2 on A-window (0.299).
+- Honest F10.7 loses to persistence on A-window (skill -0.161) and A-full (skill -0.559); A-window test reaches 253.30 sfu vs train max 191.60 sfu (10 days above train_max from 2014-01-04 to 2014-07-09).
+- Failing to reproduce R ≈ 0.99 across train/val/test is a documented finding; E2 same-day leakage reaches R_test = 0.864 at most.
 
