@@ -20,13 +20,13 @@ Protocol fixed before scoring the test part: seeds 0-9, early stopping on valida
 ## 3. Candidate explanations we tested
 | Test | What it simulates | R_test | Skill | Reaches R = 0.99? |
 |---|---|---|---|---|
-| E1 honest | correct chronological forecast | _..._ | _..._ | no/yes |
-| E2 same-day inputs | the target day's own inputs leak in (checklist B3) | _..._ | _..._ | _..._ |
-| E3 random split | rows shuffled instead of cut in time (B5) | _..._ | _..._ | _..._ |
-| E4 scaler on all data | scaling statistics include the test part (B6) | _..._ | _..._ | _..._ |
+| E1 honest | correct chronological forecast | Dst: `0.697` / F10.7: `0.927` | Dst: `0.277` / F10.7: `-0.161` | no |
+| E2 same-day inputs | the target day's own inputs leak in (checklist B3) | Dst: up to `0.864` |see `replication_report.md` | no |
+| E3 random split | rows shuffled instead of cut in time (B5) |F10.7: `0.986`| F10.7: `0.028` | no (near 0.99 on F10.7 only) |
+| E4 scaler on all data | scaling statistics include the test part (B6) | Dst: `0.696` / F10.7: `0.928` | Dst: `0.274` / F10.7: `-0.145` | no |
 
 _Which mistake inflates the score most? Does any of them explain R = 0.99?_
-
+**Answer:** **E3 (random split)** inflates `R` the most on `F10.7` (`0.986`), and **E2 (same-day leakage)** raises `Dst` the most among the diagnostics (up to `0.864`), while **E4** leaves scores virtually unchanged (`0.696` / `0.928`). **None** of them cleanly explains `R ≈ 0.99` across `train/val/test` on `Dst`, so the gap to the reference paper remains an open question.
 ## 4. What we found
 1. Dst: _is the honest NARX better than persistence and ridge? by how much (skill)?_
   | Honest NARX (E1) beats persistence on A-window (N_test = 308, 19 storm days <= -50 nT; skill 0.277 vs 0.000, R_test 0.697 vs 0.623, RMSE 9.208 vs 10.83 nT) and on A-full (N_test = 651, 18 storm days; skill 0.352, R_test 0.760, RMSE 6.822 vs 8.47 nT), but does not beat ridge_l2 on A-window (skill 0.277 vs 0.299, R 0.707, RMSE 9.07 nT) and only matches it on A-full (skill 0.352, R 0.758, RMSE 6.82 nT) |
@@ -42,8 +42,14 @@ _Which mistake inflates the score most? Does any of them explain R = 0.99?_
 7. Seeds: _how much do the 10 seeds differ?
    | Seed-to-seed spread across the 10 seeds is small: R_test std is 0.003 (RMSE std 0.067 nT) on Dst A-window, 0.004 (0.050 nT) on Dst A-full, and 0.003-0.006 on F10.7 |
 
-## 5. What we cannot explain / limits
-_The paper's R = 0.99 in train, validation and test. Different cycle, different data window, unknown scaling, unknown split. Test set sizes and storm counts: ..._
+## 5. Limitations and Unexplained Gaps
 
-## 6. For the doctor
-_Which of the questions in the checklist (B3, B5, B6, C2, C3) are still open after these results? What do we want to ask?_
+1. **Gap to the reference paper (`R ≈ 0.99`):** We could not reproduce `R ≈ 0.99` across train/val/test on Dst. Honest NARX achieves `R_train = 0.798` and `R_test = 0.697`, and even adding same-day leakage (E2) only reaches `R_test = 0.864`. The exact source of the remaining gap in the reference paper is still unresolved.
+2. **F10.7 extrapolation vs saturation:** For `F10.7` on `A-window`, numerical verification confirms extrapolation above the training range (`train_max = 191.60 sfu` vs `test_max = 253.30 sfu`; `10` test days exceed `train_max` between `2014-01-04` and `2014-07-09`). However, `A-full` has no days above `train_max` (`255.00 sfu`, with `5` days below `train_min`: `63.40` vs `65.20 sfu`) and still loses to persistence (`skill = -0.559`). Whether `tanh` saturation alone explains the loss remains a hypothesis, not a proven cause.
+3. **Small storm sample & split differences:** Evaluation results differ between `A-window` (`N_test = 308`) and `A-full` (`N_test = 650–651`), and the scarcity of intense geomagnetic storms limits how reliably storm-focused metrics generalize.
+
+## 6. Open Questions for Supervisor
+
+- **B3 / B5 / B6 / C2:** Confirm the methodological choices and reference-paper assumptions for Phase 4 before freezing the final modeling protocol.
+- **Model choice for F10.7:** Given that the simplest validation-sweep configuration (`delays = 3, 5 neurons`, `4.947 sfu`) clearly outperforms the paper setting (`delays = 2, 15 neurons`, `5.217 sfu`), should we drop the paper-setting NARX for F10.7 in favor of simpler baselines/architectures?
+- **Extrapolation handling:** Should Phase 4 test alternative output activations / unbounded scalers or linear-residual architectures to handle F10.7 values exceeding the training maximum?
