@@ -19,7 +19,8 @@ Last update: 2026-12-23. "Working default" = not yet confirmed by the team, but 
 | D12 | Storm-day label for daily evaluation | **Day is a storm day if any hourly Dst <= threshold** (327 days at -50 nT, 35 at -100 nT) | **Decided** | 2026-12-23 | Also report daily-mean error on those days |
 | D13 | Wording of the 48 h episode rule | **48 h time difference** | **Decided** | 2026-12-23 | Counts 161 / 26 / 1 |
 | D14 | Interpolation limit for hourly gaps | Not needed (no hourly modelling before Jan 8) | Proposed: close | | Confirm with D18 |
-| D15 | data/raw in Git | **Track** data/raw (24.txt, manifest.json) and data/processed (small); ignore data/interim | **Decided** | 2026-12-23 | data/interim is rebuilt by `python -m src.run_all` |
+| D15 | (updated, 2026-12-24): Rebuildable processed tables (`data/processed/feat_*.csv` and `data/processed/sup_*.csv`, ~23 MB combined) are excluded from Git via `.gitignore` to keep the repository light and avoid merge conflicts. Anyone pulling the repo regenerates them locally with `python -m src.run_all`. `daily_clean_v1.csv`, logs, and `storm_catalogue_v1.csv` remain tracked |
+
 | D16 | Maximum forward-fill length for daily inputs | 1 day (paper's rule); targets never filled | Working default | | 11 rows excluded; 2-day sensitivity in Phase 3 |
 | D17 | Clean daily data v1 | daily_clean_v1.csv built by src/clean_daily.py | **Decided** | 2026-12-22 | Rules R1-R6 |
 | D18 | Scope cuts for the Jan 8 deadline | Cut: hourly modelling extension, Random Forest, Burton-type baseline, uncertainty and hybrid models. Dashboard minimal (stretch) | Proposed: confirm | | See docs/schedule_to_jan8.md |
