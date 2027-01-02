@@ -4,6 +4,5 @@
   "sha256": "4c2c8e853c410ce925571fa193bba553cc4ad0bf3e77529e248085092bccce1a",
   "source": "NASA OMNIWeb Plus, omni2 hourly listing, 2008-01-04 to 2019-12-31",
   "form_url": "https://omniweb.gsfc.nasa.gov/form/dx1.html",
-  "download_date": "FILL IN [Verify]",
-  "form_settings": "FILL IN [Verify]: resolution, variables selected, date range"
-}
+  "download_date": "March-8-2026",
+"form_settings": "OMNIWeb Plus listing, omni2 data, 20080104 to 20191231. Selected parameters in order: 1 Scalar B (nT); 2 BZ GSM (nT); 3 SW plasma temperature (K); 4 SW proton density (N/cm^3); 5 SW plasma speed (km/s); 6 Flow pressure; 7 E electric field; 8 Dst-index (nT); 9 f10.7_index. Output: listing, hourly rows. Kp and Ap not selected."}
